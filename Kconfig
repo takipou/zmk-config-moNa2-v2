@@ -1,0 +1,4 @@
+config ZMK_INPUT_PROCESSOR_SCROLL_CLAMP
+    bool "Clamp wheel events to a maximum step per report"
+    default y
+    depends on DT_HAS_ZMK_INPUT_PROCESSOR_SCROLL_CLAMP_ENABLED

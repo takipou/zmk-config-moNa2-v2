@@ -1,0 +1,10 @@
+description: Clamp REL_WHEEL / REL_HWHEEL values to +-max-step per event (excess is discarded)
+
+compatible: "zmk,input-processor-scroll-clamp"
+
+include: ip_zero_param.yaml
+
+properties:
+  max-step:
+    type: int
+    default: 1
