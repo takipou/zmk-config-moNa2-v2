@@ -111,11 +111,11 @@
             bindings = <&kp ESC>;
         };
     };
-    /* roBa と同じく「1回の送信で最大1ノッチ」に抑える (src/input_processor_scroll_clamp.c) */
+    /* なめらかスクロール時は 16 = 1ノッチ。1回の送信で最大1ノッチに抑える (src/input_processor_scroll_clamp.c) */
     scroll_clamp: scroll_clamp {
         compatible = "zmk,input-processor-scroll-clamp";
         #input-processor-cells = <0>;
-        max-step = <1>;
+        max-step = <16>;
     };
     inertial_scroll: inertial_scroll {
         compatible = "zmk,input-processor-inertial-scroll";
@@ -131,5 +131,11 @@
     /* Keep scroll independent of pointer scaling. Emit one step per 60
      * counts: gentler than 1/40, while retaining a lower onset threshold
      * than the original 1/100. Fractional counts are accumulated. */
-    input-processors = <&mg &scroll_runtime_input_processor &mouse_runtime_input_processor &zip_scroll_scaler 1 60 &inertial_scroll &scroll_clamp>;
+    input-processors = <&mg &scroll_runtime_input_processor &mouse_runtime_input_processor &zip_scroll_scaler 16 60 &inertial_scroll &scroll_clamp>;
+};
+
+/* なめらかスクロール (CONFIG_ZMK_POINTING_SMOOTH_SCROLLING) では 1ノッチ = 16。
+   エンコーダー等の &msc スクロール量を従来と同じに保つため 16 倍する */
+&msc_input_listener {
+    input-processors = <&zip_scroll_scaler 16 1>;
 };
