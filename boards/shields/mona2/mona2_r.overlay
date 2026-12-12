@@ -134,8 +134,3 @@
     input-processors = <&mg &scroll_runtime_input_processor &mouse_runtime_input_processor &zip_scroll_scaler 16 60 &inertial_scroll &scroll_clamp>;
 };
 
-/* なめらかスクロール (CONFIG_ZMK_POINTING_SMOOTH_SCROLLING) では 1ノッチ = 16。
-   エンコーダー等の &msc スクロール量を従来と同じに保つため 16 倍する */
-&msc_input_listener {
-    input-processors = <&zip_scroll_scaler 16 1>;
-};

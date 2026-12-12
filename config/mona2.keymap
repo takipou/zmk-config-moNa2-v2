@@ -64,6 +64,12 @@
     acceleration-exponent = <0>;
 };
 
+/* なめらかスクロール (CONFIG_ZMK_POINTING_SMOOTH_SCROLLING) では 1ノッチ = 16 (右手=中央側で有効)。
+   エンコーダー等の &msc スクロール量を従来と同じに保つため 16 倍する */
+&msc_input_listener {
+    input-processors = <&zip_scroll_scaler 16 1>;
+};
+
 / {
     /* ─────────────────────────────────────────────────────────────
        コンボ (DYA Studio から編集可能)
