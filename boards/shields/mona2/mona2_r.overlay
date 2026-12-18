@@ -111,11 +111,15 @@
             bindings = <&kp ESC>;
         };
     };
-    /* なめらかスクロール時は 16 = 1ノッチ。1回の送信で最大1ノッチに抑える (src/input_processor_scroll_clamp.c) */
+    /* なめらかスクロール時は 16 = 1ノッチ。1回の送信で最大1ノッチに抑える (src/input_processor_scroll_clamp.c)
+       Ctrl を押している間は1ノッチ単位でまとめて送る (Acrobat の Ctrl+ホイールズームが飛ぶ対策)
+       ctrl-threshold: ズーム1段に必要な回転量 (大きいほどゆっくり) */
     scroll_clamp: scroll_clamp {
         compatible = "zmk,input-processor-scroll-clamp";
         #input-processor-cells = <0>;
         max-step = <16>;
+        ctrl-notch = <16>;
+        ctrl-threshold = <32>;
     };
     inertial_scroll: inertial_scroll {
         compatible = "zmk,input-processor-inertial-scroll";

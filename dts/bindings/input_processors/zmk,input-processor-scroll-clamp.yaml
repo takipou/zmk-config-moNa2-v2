@@ -8,3 +8,14 @@ properties:
   max-step:
     type: int
     default: 1
+  ctrl-notch:
+    type: int
+    default: 0
+    description: >
+      While Ctrl is held, accumulate wheel values and emit only whole notches of this size
+      (e.g. 16 with smooth scrolling). Apps like Acrobat zoom one full step per wheel event,
+      so sub-notch events make Ctrl+wheel zoom jump. 0 disables.
+  ctrl-threshold:
+    type: int
+    default: 0
+    description: Accumulated amount needed per emitted notch while Ctrl is held (0 = ctrl-notch).

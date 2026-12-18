@@ -1,34 +1,81 @@
 /*
  * Scroll clamp input processor for moNa2.
  *
- * roBa (kumamuk pmw3610 driver) emitted at most one wheel notch per sensor
- * report and discarded the rest. moNa2 converts every 60 counts into a notch,
- * so a fast roll sends several notches in one report and the page jumps.
- * This processor limits REL_WHEEL / REL_HWHEEL to +-max-step per event.
+ * 1) Limits REL_WHEEL / REL_HWHEEL to +-max-step per event.
+ * 2) While Ctrl is held (ctrl-notch > 0), accumulates wheel values and emits
+ *    only whole notches. With smooth scrolling every event is a 1/16 notch, and
+ *    apps such as Acrobat zoom one full step per Ctrl+wheel event, so the zoom
+ *    jumps wildly. Sending whole notches makes Ctrl+wheel zoom behave like a
+ *    normal mouse.
  *
  * SPDX-License-Identifier: MIT
  */
 
 #define DT_DRV_COMPAT zmk_input_processor_scroll_clamp
 
+#include <stdlib.h>
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
 #include <zephyr/input/input.h>
 #include <drivers/input_processor.h>
+#include <zmk/hid.h>
+#include <dt-bindings/zmk/modifiers.h>
 
 struct scroll_clamp_config {
     int16_t max_step;
+    int16_t ctrl_notch;
+    int16_t ctrl_threshold;
 };
+
+struct scroll_clamp_data {
+    int32_t acc[2]; /* 0: WHEEL, 1: HWHEEL */
+};
+
+static bool ctrl_held(void) {
+    return (zmk_hid_get_explicit_mods() & (MOD_LCTL | MOD_RCTL)) != 0;
+}
 
 static int scroll_clamp_handle_event(const struct device *dev, struct input_event *event,
                                      uint32_t param1, uint32_t param2,
                                      struct zmk_input_processor_state *state) {
     const struct scroll_clamp_config *cfg = dev->config;
+    struct scroll_clamp_data *data = dev->data;
 
     if (event->type != INPUT_EV_REL ||
         (event->code != INPUT_REL_WHEEL && event->code != INPUT_REL_HWHEEL)) {
         return ZMK_INPUT_PROC_CONTINUE;
     }
+
+    int axis = event->code == INPUT_REL_WHEEL ? 0 : 1;
+
+    if (cfg->ctrl_notch > 0 && ctrl_held()) {
+        int32_t threshold = cfg->ctrl_threshold > 0 ? cfg->ctrl_threshold : cfg->ctrl_notch;
+
+        /* direction change: start over so a reversal reacts immediately */
+        if ((data->acc[axis] > 0 && event->value < 0) ||
+            (data->acc[axis] < 0 && event->value > 0)) {
+            data->acc[axis] = 0;
+        }
+        data->acc[axis] += event->value;
+
+        if (data->acc[axis] >= threshold) {
+            data->acc[axis] -= threshold;
+            event->value = cfg->ctrl_notch;
+        } else if (data->acc[axis] <= -threshold) {
+            data->acc[axis] += threshold;
+            event->value = -cfg->ctrl_notch;
+        } else {
+            event->value = 0;
+        }
+        /* never queue up more than one extra notch */
+        if (abs(data->acc[axis]) > threshold) {
+            data->acc[axis] = data->acc[axis] > 0 ? threshold : -threshold;
+        }
+        return ZMK_INPUT_PROC_CONTINUE;
+    }
+
+    data->acc[0] = 0;
+    data->acc[1] = 0;
 
     if (event->value > cfg->max_step) {
         event->value = cfg->max_step;
@@ -44,10 +91,14 @@ static const struct zmk_input_processor_driver_api scroll_clamp_driver_api = {
 };
 
 #define SCROLL_CLAMP_INST(n)                                                                       \
+    static struct scroll_clamp_data scroll_clamp_data_##n;                                         \
     static const struct scroll_clamp_config scroll_clamp_config_##n = {                            \
         .max_step = DT_INST_PROP(n, max_step),                                                     \
+        .ctrl_notch = DT_INST_PROP(n, ctrl_notch),                                                 \
+        .ctrl_threshold = DT_INST_PROP(n, ctrl_threshold),                                         \
     };                                                                                             \
-    DEVICE_DT_INST_DEFINE(n, NULL, NULL, NULL, &scroll_clamp_config_##n, POST_KERNEL,              \
-                          CONFIG_KERNEL_INIT_PRIORITY_DEFAULT, &scroll_clamp_driver_api);
+    DEVICE_DT_INST_DEFINE(n, NULL, NULL, &scroll_clamp_data_##n, &scroll_clamp_config_##n,         \
+                          POST_KERNEL, CONFIG_KERNEL_INIT_PRIORITY_DEFAULT,                        \
+                          &scroll_clamp_driver_api);
 
 DT_INST_FOREACH_STATUS_OKAY(SCROLL_CLAMP_INST)
