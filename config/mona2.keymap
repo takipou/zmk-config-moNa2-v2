@@ -53,10 +53,8 @@
     quick-tap-ms = <0>;
 };
 
-&lt {
-    quick-tap-ms = <200>;
-    flavor = "balanced";
-};
+/* レイヤータップは roBa と同じ ZMK 標準 (tap-preferred / 200ms / quick-tap なし) に戻す。
+   quick-tap 200ms だと、叩いた直後に長押ししてもレイヤーが切り替わらず誤爆していた */
 
 &msc {
     delay-ms = <0>;
