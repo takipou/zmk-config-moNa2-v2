@@ -93,10 +93,10 @@ static int scroll_clamp_handle_event(const struct device *dev, struct input_even
         data->acc[axis] += event->value;
 
         if (data->acc[axis] >= threshold) {
-            data->acc[axis] -= threshold;
+            data->acc[axis] = 0; /* roBa: the rest is discarded after each notch */
             event->value = cfg->ctrl_notch;
         } else if (data->acc[axis] <= -threshold) {
-            data->acc[axis] += threshold;
+            data->acc[axis] = 0;
             event->value = -cfg->ctrl_notch;
         } else {
             event->value = 0;

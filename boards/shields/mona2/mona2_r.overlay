@@ -118,7 +118,7 @@
         compatible = "zmk,input-processor-scroll-clamp";
         #input-processor-cells = <0>;
         max-step = <16>;
-        ctrl-notch = <16>;
+        ctrl-notch = <1>; /* 送る量: 1 = 1ノッチ (なめらかスクロール無効のため) */
         ctrl-threshold = <32>;
         /* roBa 風: 常に1ノッチ単位で送る (16 = ボール約1ノッチ分の回転。DYA のスクロール倍率で間隔を調整)
            Acrobat / DocuWorks が細かいスクロールを1ページ扱いして何ページも飛ぶ対策。0 にすると、なめらかスクロールに戻る */
@@ -152,6 +152,6 @@
     /* Keep scroll independent of pointer scaling. Emit one step per 60
      * counts: gentler than 1/40, while retaining a lower onset threshold
      * than the original 1/100. Fractional counts are accumulated. */
-    input-processors = <&mg &scroll_runtime_input_processor &pointer_accel &mouse_runtime_input_processor &zip_scroll_scaler 16 60 &inertial_scroll &scroll_clamp>;
+    input-processors = <&mg &scroll_runtime_input_processor &pointer_accel &mouse_runtime_input_processor &zip_scroll_scaler 16 60 &scroll_clamp>;
 };
 
