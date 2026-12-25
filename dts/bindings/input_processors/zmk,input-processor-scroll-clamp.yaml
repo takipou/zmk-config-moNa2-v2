@@ -25,3 +25,9 @@ properties:
     description: >
       If > 0, always accumulate wheel values and emit only whole notches (size ctrl-notch),
       one per this accumulated amount (roBa-like stepping). 0 keeps smooth scrolling.
+  first-threshold:
+    type: int
+    default: 0
+    description: >
+      In notch mode, travel needed for the first notch after a pause (smaller = scroll starts
+      sooner). 0 = same as the normal threshold.

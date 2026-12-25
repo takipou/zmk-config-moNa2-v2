@@ -29,11 +29,16 @@ struct scroll_clamp_config {
     int16_t ctrl_notch;
     int16_t ctrl_threshold;
     int16_t notch_threshold;
+    int16_t first_threshold;
 };
 
 struct scroll_clamp_data {
     int32_t acc[2]; /* 0: WHEEL, 1: HWHEEL */
+    int64_t last_ms[2];
 };
+
+/* A pause longer than this starts a new scroll gesture */
+#define SCROLL_IDLE_MS 200
 
 static bool ctrl_held(void) {
     return (zmk_hid_get_explicit_mods() & (MOD_LCTL | MOD_RCTL)) != 0;
@@ -50,6 +55,11 @@ static int scroll_clamp_handle_event(const struct device *dev, struct input_even
         return ZMK_INPUT_PROC_CONTINUE;
     }
 
+    if (event->value == 0) {
+        /* nothing to scroll; do not let it count as a new gesture or a direction */
+        return ZMK_INPUT_PROC_CONTINUE;
+    }
+
     int axis = event->code == INPUT_REL_WHEEL ? 0 : 1;
 
     int32_t threshold = 0;
@@ -61,6 +71,19 @@ static int scroll_clamp_handle_event(const struct device *dev, struct input_even
     }
 
     if (threshold > 0) {
+        int64_t now = k_uptime_get();
+        bool fresh = (now - data->last_ms[axis]) > SCROLL_IDLE_MS;
+        data->last_ms[axis] = now;
+
+        /* new gesture: give a head start so the first notch comes after only
+           first-threshold of travel (roBa starts scrolling almost at once) */
+        if (fresh) {
+            data->acc[axis] = 0;
+            if (cfg->first_threshold > 0 && cfg->first_threshold < threshold) {
+                int32_t head = threshold - cfg->first_threshold;
+                data->acc[axis] = event->value > 0 ? head : -head;
+            }
+        }
 
         /* direction change: start over so a reversal reacts immediately */
         if ((data->acc[axis] > 0 && event->value < 0) ||
@@ -108,6 +131,7 @@ static const struct zmk_input_processor_driver_api scroll_clamp_driver_api = {
         .ctrl_notch = DT_INST_PROP(n, ctrl_notch),                                                 \
         .ctrl_threshold = DT_INST_PROP(n, ctrl_threshold),                                         \
         .notch_threshold = DT_INST_PROP(n, notch_threshold),                                       \
+        .first_threshold = DT_INST_PROP(n, first_threshold),                                       \
     };                                                                                             \
     DEVICE_DT_INST_DEFINE(n, NULL, NULL, &scroll_clamp_data_##n, &scroll_clamp_config_##n,         \
                           POST_KERNEL, CONFIG_KERNEL_INIT_PRIORITY_DEFAULT,                        \
