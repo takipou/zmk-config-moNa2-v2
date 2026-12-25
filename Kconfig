@@ -2,3 +2,8 @@ config ZMK_INPUT_PROCESSOR_SCROLL_CLAMP
     bool "Clamp wheel events to a maximum step per report"
     default y
     depends on DT_HAS_ZMK_INPUT_PROCESSOR_SCROLL_CLAMP_ENABLED
+
+config ZMK_INPUT_PROCESSOR_POINTER_ACCEL
+    bool "Speed-dependent pointer acceleration"
+    default y
+    depends on DT_HAS_ZMK_INPUT_PROCESSOR_POINTER_ACCEL_ENABLED

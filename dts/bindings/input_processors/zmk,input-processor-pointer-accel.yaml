@@ -1,0 +1,27 @@
+description: >
+  Speed-dependent pointer acceleration for REL_X / REL_Y.
+  Slow movement is multiplied by min-factor (fine work), fast movement by
+  max-factor, with a smooth ramp between speed-low and speed-high.
+  Fractions are carried over so slow movement is not lost.
+
+compatible: "zmk,input-processor-pointer-accel"
+
+include: ip_zero_param.yaml
+
+properties:
+  min-factor:
+    type: int
+    default: 700
+    description: Gain at or below speed-low, in 1/1000 (700 = 0.7x)
+  max-factor:
+    type: int
+    default: 1800
+    description: Gain at or above speed-high, in 1/1000 (1800 = 1.8x)
+  speed-low:
+    type: int
+    default: 300
+    description: Sensor speed (counts per second) where acceleration starts
+  speed-high:
+    type: int
+    default: 2400
+    description: Sensor speed (counts per second) where max-factor is reached

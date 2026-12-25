@@ -121,6 +121,18 @@
         ctrl-notch = <16>;
         ctrl-threshold = <32>;
     };
+    /* トラックボールの加速 (src/input_processor_pointer_accel.c)
+       ゆっくり回す = min-factor 倍 (細かい作業向け) / 速く回す = max-factor 倍
+       速さはセンサーの生カウント/秒 (CPI 600 で 600 = 1インチ/秒)。値は 1000 = 1.0倍
+       DYA の mouse 倍率はこの後にかかるので、全体の感度は今まで通り DYA で調整できる */
+    pointer_accel: pointer_accel {
+        compatible = "zmk,input-processor-pointer-accel";
+        #input-processor-cells = <0>;
+        min-factor = <700>;
+        max-factor = <1800>;
+        speed-low = <300>;
+        speed-high = <2400>;
+    };
     inertial_scroll: inertial_scroll {
         compatible = "zmk,input-processor-inertial-scroll";
         status = "okay";
@@ -135,6 +147,6 @@
     /* Keep scroll independent of pointer scaling. Emit one step per 60
      * counts: gentler than 1/40, while retaining a lower onset threshold
      * than the original 1/100. Fractional counts are accumulated. */
-    input-processors = <&mg &scroll_runtime_input_processor &mouse_runtime_input_processor &zip_scroll_scaler 16 60 &inertial_scroll &scroll_clamp>;
+    input-processors = <&mg &scroll_runtime_input_processor &pointer_accel &mouse_runtime_input_processor &zip_scroll_scaler 16 60 &inertial_scroll &scroll_clamp>;
 };
 
