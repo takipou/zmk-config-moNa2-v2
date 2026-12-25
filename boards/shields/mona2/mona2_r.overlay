@@ -120,11 +120,11 @@
         max-step = <64>;
         ctrl-notch = <1>; /* 送る量: 1 = 1ノッチ (なめらかスクロール無効のため) */
         ctrl-threshold = <128>;
-        /* roBa 風: 常に1ノッチ単位で送る (64 = ボール約1ノッチ分の回転 = センサー60カウント。内部は1ノッチ=64の細かさで数える。DYA のスクロール倍率で間隔を調整)
+        /* roBa 風: 常に1ノッチ単位で送る (64 = ボール約1ノッチ分の回転 = センサー26カウント ≒ 1.1mm。roBa (CPI1400 で 60カウント) と同じ距離。内部は1ノッチ=64の細かさで数える。DYA のスクロール倍率で間隔を調整)
            Acrobat / DocuWorks が細かいスクロールを1ページ扱いして何ページも飛ぶ対策。0 にすると、なめらかスクロールに戻る */
         notch-threshold = <64>;
-        /* 止まってから回し始めたときの1ノッチ目に必要な量。1 = センサー約1カウント (ほぼ即スクロール、roBa と同じ感覚) */
-        first-threshold = <1>;
+        /* 0.3秒スクロールが出ていない状態から回し始めたときの1ノッチ目に必要な量。8 = センサー約3カウント ≒ 0.15mm */
+        first-threshold = <8>;
     };
     /* トラックボールの加速 (src/input_processor_pointer_accel.c)
        ゆっくり回す = min-factor 倍 (細かい作業向け) / 速く回す = max-factor 倍
@@ -152,6 +152,6 @@
     /* Keep scroll independent of pointer scaling. Emit one step per 60
      * counts: gentler than 1/40, while retaining a lower onset threshold
      * than the original 1/100. Fractional counts are accumulated. */
-    input-processors = <&mg &scroll_runtime_input_processor &pointer_accel &mouse_runtime_input_processor &zip_scroll_scaler 64 60 &scroll_clamp>;
+    input-processors = <&mg &scroll_runtime_input_processor &pointer_accel &mouse_runtime_input_processor &zip_scroll_scaler 64 26 &scroll_clamp>;
 };
 

@@ -34,11 +34,12 @@ struct scroll_clamp_config {
 
 struct scroll_clamp_data {
     int32_t acc[2]; /* 0: WHEEL, 1: HWHEEL */
-    int64_t last_ms[2];
+    int64_t last_emit_ms[2]; /* when the last notch was sent */
+    bool primed[2];          /* head start already given for this gesture */
 };
 
 /* A pause longer than this starts a new scroll gesture */
-#define SCROLL_IDLE_MS 200
+#define SCROLL_IDLE_MS 300
 
 static bool ctrl_held(void) {
     return (zmk_hid_get_explicit_mods() & (MOD_LCTL | MOD_RCTL)) != 0;
@@ -72,32 +73,32 @@ static int scroll_clamp_handle_event(const struct device *dev, struct input_even
 
     if (threshold > 0) {
         int64_t now = k_uptime_get();
-        bool fresh = (now - data->last_ms[axis]) > SCROLL_IDLE_MS;
-        data->last_ms[axis] = now;
-
-        /* new gesture: give a head start so the first notch comes after only
-           first-threshold of travel (roBa starts scrolling almost at once) */
-        if (fresh) {
-            data->acc[axis] = 0;
-            if (cfg->first_threshold > 0 && cfg->first_threshold < threshold) {
-                int32_t head = threshold - cfg->first_threshold;
-                data->acc[axis] = event->value > 0 ? head : -head;
-            }
-        }
 
         /* direction change: start over so a reversal reacts immediately */
         if ((data->acc[axis] > 0 && event->value < 0) ||
             (data->acc[axis] < 0 && event->value > 0)) {
             data->acc[axis] = 0;
+            data->primed[axis] = false;
         }
+
+        /* No notch for a while = a new scroll gesture. Give a one-time head start so
+           the first notch needs only first-threshold of travel. Judged by the last
+           notch sent (not the last sensor event), so resting-hand jitter cannot hide it. */
+        bool idle = (now - data->last_emit_ms[axis]) > SCROLL_IDLE_MS;
+        if (idle && !data->primed[axis] && cfg->first_threshold > 0 &&
+            cfg->first_threshold < threshold) {
+            int32_t head = threshold - cfg->first_threshold;
+            data->acc[axis] = event->value > 0 ? head : -head;
+            data->primed[axis] = true;
+        }
+
         data->acc[axis] += event->value;
 
-        if (data->acc[axis] >= threshold) {
+        if (data->acc[axis] >= threshold || data->acc[axis] <= -threshold) {
+            event->value = data->acc[axis] > 0 ? cfg->ctrl_notch : -cfg->ctrl_notch;
             data->acc[axis] = 0; /* roBa: the rest is discarded after each notch */
-            event->value = cfg->ctrl_notch;
-        } else if (data->acc[axis] <= -threshold) {
-            data->acc[axis] = 0;
-            event->value = -cfg->ctrl_notch;
+            data->last_emit_ms[axis] = now;
+            data->primed[axis] = false;
         } else {
             event->value = 0;
         }
