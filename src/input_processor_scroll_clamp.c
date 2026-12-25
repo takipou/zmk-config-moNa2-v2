@@ -2,6 +2,9 @@
  * Scroll clamp input processor for moNa2.
  *
  * 1) Limits REL_WHEEL / REL_HWHEEL to +-max-step per event.
+ * 3) If notch-threshold > 0, the same whole-notch mode is used all the time
+ *    (roBa-like: one full notch per notch-threshold of travel). Apps such as
+ *    Acrobat / DocuWorks treat every sub-notch event as a full step.
  * 2) While Ctrl is held (ctrl-notch > 0), accumulates wheel values and emits
  *    only whole notches. With smooth scrolling every event is a 1/16 notch, and
  *    apps such as Acrobat zoom one full step per Ctrl+wheel event, so the zoom
@@ -25,6 +28,7 @@ struct scroll_clamp_config {
     int16_t max_step;
     int16_t ctrl_notch;
     int16_t ctrl_threshold;
+    int16_t notch_threshold;
 };
 
 struct scroll_clamp_data {
@@ -48,8 +52,15 @@ static int scroll_clamp_handle_event(const struct device *dev, struct input_even
 
     int axis = event->code == INPUT_REL_WHEEL ? 0 : 1;
 
+    int32_t threshold = 0;
     if (cfg->ctrl_notch > 0 && ctrl_held()) {
-        int32_t threshold = cfg->ctrl_threshold > 0 ? cfg->ctrl_threshold : cfg->ctrl_notch;
+        threshold = cfg->ctrl_threshold > 0 ? cfg->ctrl_threshold : cfg->ctrl_notch;
+    } else if (cfg->ctrl_notch > 0 && cfg->notch_threshold > 0) {
+        /* roBa-like notch mode: always send whole notches only */
+        threshold = cfg->notch_threshold;
+    }
+
+    if (threshold > 0) {
 
         /* direction change: start over so a reversal reacts immediately */
         if ((data->acc[axis] > 0 && event->value < 0) ||
@@ -96,6 +107,7 @@ static const struct zmk_input_processor_driver_api scroll_clamp_driver_api = {
         .max_step = DT_INST_PROP(n, max_step),                                                     \
         .ctrl_notch = DT_INST_PROP(n, ctrl_notch),                                                 \
         .ctrl_threshold = DT_INST_PROP(n, ctrl_threshold),                                         \
+        .notch_threshold = DT_INST_PROP(n, notch_threshold),                                       \
     };                                                                                             \
     DEVICE_DT_INST_DEFINE(n, NULL, NULL, &scroll_clamp_data_##n, &scroll_clamp_config_##n,         \
                           POST_KERNEL, CONFIG_KERNEL_INIT_PRIORITY_DEFAULT,                        \
