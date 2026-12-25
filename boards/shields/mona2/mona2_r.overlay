@@ -124,7 +124,7 @@
            Acrobat / DocuWorks が細かいスクロールを1ページ扱いして何ページも飛ぶ対策。0 にすると、なめらかスクロールに戻る */
         notch-threshold = <16>;
         /* 止まってから回し始めたときの1ノッチ目に必要な量 (小さいほどすぐスクロール開始。roBa に近づける) */
-        first-threshold = <5>;
+        first-threshold = <2>;
     };
     /* トラックボールの加速 (src/input_processor_pointer_accel.c)
        ゆっくり回す = min-factor 倍 (細かい作業向け) / 速く回す = max-factor 倍
